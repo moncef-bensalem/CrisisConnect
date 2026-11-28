@@ -1,0 +1,2 @@
+:root { --navy: #0f2a44; --teal: #4fd1c5; --orange: #f6ad55; }
+body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: var(--navy); background: #f7fafc; }

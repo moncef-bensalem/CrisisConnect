@@ -1,0 +1,92 @@
+# Lancement de toute la plateforme CrisisConnect
+# Pré-requis : construire les jars  ->  (dans chaque dossier Java) mvn clean package -DskipTests
+# Puis :                                docker compose up --build
+services:
+
+  eureka-server:
+    build: ./eureka-server
+    ports: ["8761:8761"]
+
+  api-gateway:
+    build: ./api-gateway
+    ports: ["8080:8080"]
+    environment:
+      EUREKA_URL: http://eureka-server:8761/eureka
+      KEYCLOAK_ISSUER: http://keycloak:8080/realms/crisisconnect
+    depends_on: [eureka-server, keycloak]
+
+  ms-signalement:
+    build: ./ms-signalement
+    environment:
+      EUREKA_URL: http://eureka-server:8761/eureka
+      RABBITMQ_HOST: rabbitmq
+    depends_on: [eureka-server, rabbitmq]
+
+  ms-benevoles:
+    build: ./ms-benevoles
+    environment:
+      EUREKA_URL: http://eureka-server:8761/eureka
+    depends_on: [eureka-server]
+
+  ms-missions:
+    build: ./ms-missions
+    environment:
+      EUREKA_URL: http://eureka-server:8761/eureka
+      RABBITMQ_HOST: rabbitmq
+    depends_on: [eureka-server, rabbitmq]
+
+  ms-ressources:
+    build: ./ms-ressources
+    environment:
+      EUREKA_URL: http://eureka-server:8761/eureka
+      MYSQL_HOST: mysql
+      MYSQL_USER: root
+      MYSQL_PASSWORD: root
+    depends_on: [eureka-server, mysql]
+
+  ms-localisation:
+    build: ./ms-localisation
+    environment:
+      EUREKA_URL: http://eureka-server:8761/eureka
+      MONGO_HOST: mongodb
+      RABBITMQ_HOST: rabbitmq
+    depends_on: [eureka-server, mongodb, rabbitmq]
+
+  ms-dashboard:                 # MS6 commun — Node.js (pas besoin de mvn package)
+    build: ./ms-dashboard
+    environment:
+      PORT: 8086
+      HOSTNAME_EUREKA: ms-dashboard
+      EUREKA_HOST: eureka-server
+      MONGO_HOST: mongodb
+      RABBITMQ_HOST: rabbitmq
+    depends_on: [eureka-server, mongodb, rabbitmq]
+
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: ressourcesdb
+    ports: ["3306:3306"]
+    volumes: [mysql-data:/var/lib/mysql]
+
+  mongodb:
+    image: mongo:7
+    ports: ["27017:27017"]
+    volumes: [mongo-data:/data/db]
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports: ["5672:5672", "15672:15672"]   # console : http://localhost:15672 (guest/guest)
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:24.0
+    command: start-dev
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+    ports: ["8180:8080"]
+
+volumes:
+  mysql-data:
+  mongo-data:
